@@ -1,4 +1,5 @@
 mod config;
+mod log;
 
 fn main() {
     let cfg = config::Config::from_env();
