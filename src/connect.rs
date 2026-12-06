@@ -1,7 +1,7 @@
 // src/connect.rs
 use crate::config::Config;
 use crate::log::Logger;
-use std::io::{self, Read, Write};
+use std::io::{self, Write};
 use std::net::{Shutdown, SocketAddr, TcpStream, ToSocketAddrs};
 use std::thread;
 
