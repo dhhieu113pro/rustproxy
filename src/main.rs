@@ -1,4 +1,5 @@
 mod config;
+mod connect;
 mod http;
 mod log;
 
