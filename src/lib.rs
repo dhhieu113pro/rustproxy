@@ -1,6 +1,8 @@
 pub mod config;
 pub mod connect;
 pub mod http;
+#[cfg(feature = "iplocate")]
+pub mod iplocate;
 pub mod log;
 
 pub use config::Config;
@@ -95,6 +97,13 @@ fn handle_client(stream: TcpStream, cfg: &config::Config, log: &log::Logger) {
     if req.method == "CONNECT" {
         match http::connect_target(&req.target) {
             Some((host, port)) => {
+                #[cfg(feature = "iplocate")]
+                if let Some(route) = &cfg.route {
+                    if let Err(e) = route.relay(stream, &host, port, cfg) {
+                        log.log(&["upstream error", &e.to_string()]);
+                    }
+                    return;
+                }
                 let _ = connect::tunnel(stream, &host, port, cfg, log);
             }
             None => {
@@ -103,7 +112,7 @@ fn handle_client(stream: TcpStream, cfg: &config::Config, log: &log::Logger) {
             }
         }
     } else if http::is_absolute_url(&req.target) {
-        let _ = write_plain(&stream, ABS_FWD);
+        let _ = write_plain(&stream, BAD_GATEWAY);
         log.log(&["502 unsupported forward mode", &req.method, &req.target]);
     } else {
         let _ = write_plain(&stream, BAD_REQ);
@@ -111,7 +120,7 @@ fn handle_client(stream: TcpStream, cfg: &config::Config, log: &log::Logger) {
 }
 
 const BAD_REQ: &[u8] = b"HTTP/1.1 400 Bad Request\r\nConnection: close\r\nContent-Length: 0\r\n\r\n";
-const ABS_FWD: &[u8] = b"HTTP/1.1 502 Bad Gateway\r\nConnection: close\r\nContent-Length: 0\r\n\r\n";
+const BAD_GATEWAY: &[u8] = b"HTTP/1.1 502 Bad Gateway\r\nConnection: close\r\nContent-Length: 0\r\n\r\n";
 const BUSY: &[u8] = b"HTTP/1.1 503 Service Unavailable\r\nConnection: close\r\nContent-Length: 0\r\n\r\n";
 
 fn write_plain(s: &TcpStream, body: &[u8]) -> io::Result<()> {

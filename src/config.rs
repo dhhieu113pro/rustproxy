@@ -3,6 +3,8 @@ use std::time::Duration;
 
 #[derive(Debug, Clone)]
 pub struct Config {
+    #[cfg(feature = "iplocate")]
+    pub route: Option<crate::iplocate::Route>,
     pub port: u16,
     pub max_connections: usize,
     pub connect_timeout: Duration,
@@ -28,7 +30,11 @@ impl Config {
             .and_then(|v| v.parse().ok())
             .map(Duration::from_secs)
             .unwrap_or(Duration::from_secs(300));
-        Config { port, max_connections, connect_timeout, idle_timeout }
+        Config {
+            #[cfg(feature = "iplocate")]
+            route: None,
+            port, max_connections, connect_timeout, idle_timeout,
+        }
     }
 
     pub fn from_env() -> Config {
